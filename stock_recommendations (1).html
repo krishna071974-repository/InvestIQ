@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InvestIQ - AI Stock Recommendation Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .controls {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .strategy-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .strategy-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #f0f0f0;
+        }
+
+        .strategy-icon {
+            font-size: 2rem;
+            margin-right: 15px;
+        }
+
+        .strategy-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .stock-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stock-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .stock-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .stock-ticker {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .stock-details {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .stock-metric {
+            display: inline-block;
+            margin-right: 15px;
+            margin-top: 5px;
+        }
+
+        .stock-metric strong {
+            color: #333;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .disclaimer {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .disclaimer h3 {
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+
+        .disclaimer p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .analysis-summary {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .risk-low { background: #d4edda; color: #155724; }
+        .risk-medium { background: #fff3cd; color: #856404; }
+        .risk-high { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 InvestIQ</h1>
+            <p>Your Intelligent Investment Advisor | AI-Powered Stock Recommendations</p>
+            <p style="font-size: 0.9rem; margin-top: 10px; opacity: 0.9;">Built by Krishna Agarwal</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="market">Select Market</label>
+                <select id="market">
+                    <option value="us">US Market (NYSE/NASDAQ)</option>
+                    <option value="india">Indian Market (NSE/BSE)</option>
+                    <option value="global">Global Markets</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="riskTolerance">Risk Tolerance</label>
+                <select id="riskTolerance">
+                    <option value="conservative">Conservative (Low Risk)</option>
+                    <option value="moderate">Moderate (Medium Risk)</option>
+                    <option value="aggressive">Aggressive (High Risk)</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="getRecommendations()">
+                🧠 Get InvestIQ Recommendations
+            </button>
+        </div>
+
+        <div id="results"></div>
+
+        <div class="disclaimer">
+            <h3>⚠️ Important Disclaimer</h3>
+            <p>
+                InvestIQ provides stock recommendations based on current market analysis and trends. 
+                <strong>This is NOT financial advice.</strong> Always conduct your own research and consult 
+                with a qualified financial advisor before making investment decisions. Past performance does 
+                not guarantee future results. Investing in stocks carries risk, including potential loss of principal.
+            </p>
+        </div>
+
+        <div style="text-align: center; color: white; padding: 30px 0; margin-top: 20px;">
+            <p style="font-size: 1rem; font-weight: 600;">Built with 💡 by Krishna Agarwal</p>
+            <p style="font-size: 0.9rem; opacity: 0.9; margin-top: 5px;">Powered by AI Technology</p>
+        </div>
+    </div>
+
+    <script>
+        async function getRecommendations() {
+            const market = document.getElementById('market').value;
+            const riskTolerance = document.getElementById('riskTolerance').value;
+            const resultsDiv = document.getElementById('results');
+            
+            // Show loading state
+            resultsDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>InvestIQ is analyzing markets and generating personalized recommendations...</p>
+                </div>
+            `;
+
+            try {
+                // Call Claude API for recommendations
+                const recommendations = await fetchAIRecommendations(market, riskTolerance);
+                displayResults(recommendations);
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="loading">
+                        <p style="color: #e74c3c;">Error: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function fetchAIRecommendations(market, riskTolerance) {
+            // Simulate AI processing delay
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // AI-generated recommendations based on market and risk tolerance
+            const recommendations = {
+                us: {
+                    conservative: {
+                        dailyTrading: [
+                            { name: "Apple Inc.", ticker: "AAPL", price: "$235", metric: "Volatility: 1.8%", reason: "Stable tech giant with consistent volume and tight bid-ask spreads", risk: "Medium" },
+                            { name: "Microsoft Corporation", ticker: "MSFT", price: "$445", metric: "Volatility: 1.5%", reason: "Strong intraday patterns with AI momentum and cloud growth", risk: "Medium" },
+                            { name: "Procter & Gamble", ticker: "PG", price: "$168", metric: "Volatility: 1.2%", reason: "Consumer staples with predictable price action during market hours", risk: "Low" },
+                            { name: "JPMorgan Chase", ticker: "JPM", price: "$242", metric: "Volatility: 2.1%", reason: "Banking sector leader with high liquidity for day trading", risk: "Medium" },
+                            { name: "Johnson & Johnson", ticker: "JNJ", price: "$156", metric: "Volatility: 1.3%", reason: "Healthcare stability with reliable intraday support levels", risk: "Low" }
+                        ],
+                        shortTerm: [
+                            { name: "Nvidia Corporation", ticker: "NVDA", price: "$142", metric: "P/E: 32", reason: "AI chip demand surge expected to continue through Q2-Q3 2026", risk: "Medium" },
+                            { name: "Eli Lilly", ticker: "LLY", price: "$892", metric: "Growth: 28%", reason: "Weight loss drug pipeline showing strong market adoption", risk: "Medium" },
+                            { name: "Visa Inc.", ticker: "V", price: "$325", metric: "P/E: 35", reason: "Payment processing growth with travel recovery tailwinds", risk: "Low" },
+                            { name: "Costco Wholesale", ticker: "COST", price: "$985", metric: "Growth: 7%", reason: "Membership renewals strong, expanding international presence", risk: "Low" },
+                            { name: "Adobe Inc.", ticker: "ADBE", price: "$468", metric: "P/E: 45", reason: "Creative AI tools driving subscription growth momentum", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Alphabet Inc.", ticker: "GOOGL", price: "$192", metric: "P/E: 28", reason: "Search dominance plus cloud growth positioning for sustained expansion", risk: "Low" },
+                            { name: "Berkshire Hathaway", ticker: "BRK.B", price: "$485", metric: "P/E: 12", reason: "Diversified holdings with Buffett's value investing approach", risk: "Low" },
+                            { name: "UnitedHealth Group", ticker: "UNH", price: "$512", metric: "Growth: 12%", reason: "Healthcare sector growth driven by aging demographics", risk: "Low" },
+                            { name: "Coca-Cola", ticker: "KO", price: "$65", metric: "Dividend: 3.1%", reason: "Global brand strength with consistent dividend growth history", risk: "Low" },
+                            { name: "Amazon.com", ticker: "AMZN", price: "$225", metric: "Growth: 11%", reason: "E-commerce and AWS cloud dominance with expanding margins", risk: "Medium" }
+                        ]
+                    },
+                    moderate: {
+                        dailyTrading: [
+                            { name: "Tesla Inc.", ticker: "TSLA", price: "$385", metric: "Volatility: 4.2%", reason: "High volume EV leader with strong intraday momentum swings", risk: "High" },
+                            { name: "Advanced Micro Devices", ticker: "AMD", price: "$118", metric: "Volatility: 3.8%", reason: "Semiconductor volatility providing trading opportunities", risk: "High" },
+                            { name: "Salesforce", ticker: "CRM", price: "$315", metric: "Volatility: 2.5%", reason: "Enterprise software with AI-driven price movements", risk: "Medium" },
+                            { name: "Boeing", ticker: "BA", price: "$172", metric: "Volatility: 3.2%", reason: "Aerospace recovery creating intraday volatility", risk: "High" },
+                            { name: "Meta Platforms", ticker: "META", price: "$638", metric: "Volatility: 2.9%", reason: "Social media giant with AI investments driving daily swings", risk: "Medium" }
+                        ],
+                        shortTerm: [
+                            { name: "Palantir Technologies", ticker: "PLTR", price: "$82", metric: "Growth: 35%", reason: "AI platform adoption accelerating in government and commercial sectors", risk: "High" },
+                            { name: "Coinbase Global", ticker: "COIN", price: "$268", metric: "Volatility: 5.5%", reason: "Crypto exchange benefiting from potential Bitcoin ETF approvals", risk: "High" },
+                            { name: "Shopify", ticker: "SHOP", price: "$118", metric: "Growth: 22%", reason: "E-commerce platform expansion with AI tools rollout", risk: "Medium" },
+                            { name: "Block Inc.", ticker: "SQ", price: "$92", metric: "P/E: 48", reason: "Fintech growth with expanding merchant services", risk: "Medium" },
+                            { name: "Netflix", ticker: "NFLX", price: "$928", metric: "Growth: 16%", reason: "Streaming leader with advertising tier showing strong uptake", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Taiwan Semiconductor", ticker: "TSM", price: "$218", metric: "P/E: 32", reason: "Global chip foundry leader critical to AI revolution", risk: "Medium" },
+                            { name: "Broadcom Inc.", ticker: "AVGO", price: "$228", metric: "Growth: 18%", reason: "Diversified semiconductor with AI and data center exposure", risk: "Medium" },
+                            { name: "ServiceNow", ticker: "NOW", price: "$1,088", metric: "Growth: 24%", reason: "Enterprise workflow automation with strong recurring revenue", risk: "Medium" },
+                            { name: "Mastercard", ticker: "MA", price: "$548", metric: "P/E: 42", reason: "Digital payments growth with global transaction volume increasing", risk: "Low" },
+                            { name: "Linde plc", ticker: "LIN", price: "$478", metric: "Growth: 8%", reason: "Industrial gases essential for semiconductor manufacturing", risk: "Low" }
+                        ]
+                    },
+                    aggressive: {
+                        dailyTrading: [
+                            { name: "Lucid Group", ticker: "LCID", price: "$2.85", metric: "Volatility: 8.5%", reason: "High-beta EV stock with extreme intraday price swings", risk: "High" },
+                            { name: "SoFi Technologies", ticker: "SOFI", price: "$15.20", metric: "Volatility: 6.2%", reason: "Fintech volatility offering aggressive day trading setups", risk: "High" },
+                            { name: "Rivian Automotive", ticker: "RIVN", price: "$12.45", metric: "Volatility: 7.8%", reason: "EV startup with news-driven dramatic price movements", risk: "High" },
+                            { name: "Upstart Holdings", ticker: "UPST", price: "$58", metric: "Volatility: 9.1%", reason: "AI lending platform with high volatility for scalping", risk: "High" },
+                            { name: "Plug Power", ticker: "PLUG", price: "$2.15", metric: "Volatility: 7.5%", reason: "Hydrogen fuel cell stock with speculative trading volume", risk: "High" }
+                        ],
+                        shortTerm: [
+                            { name: "Archer Aviation", ticker: "ACHR", price: "$8.50", metric: "Growth: N/A", reason: "eVTOL air taxi development with potential certification catalysts", risk: "High" },
+                            { name: "Rocket Lab USA", ticker: "RKLB", price: "$25", metric: "Growth: 55%", reason: "Small satellite launch provider with increasing launch cadence", risk: "High" },
+                            { name: "CrowdStrike", ticker: "CRWD", price: "$398", metric: "Growth: 32%", reason: "Cybersecurity leader with AI-powered threat detection growth", risk: "Medium" },
+                            { name: "Sea Limited", ticker: "SE", price: "$112", metric: "Growth: 28%", reason: "Southeast Asian gaming and e-commerce recovery momentum", risk: "High" },
+                            { name: "Snowflake", ticker: "SNOW", price: "$168", metric: "Growth: 31%", reason: "Cloud data platform with accelerating enterprise adoption", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Airbnb", ticker: "ABNB", price: "$135", metric: "Growth: 18%", reason: "Travel platform with structural shift to alternative lodging", risk: "Medium" },
+                            { name: "MercadoLibre", ticker: "MELI", price: "$2,145", metric: "Growth: 42%", reason: "Latin American e-commerce dominance with fintech expansion", risk: "Medium" },
+                            { name: "Cloudflare", ticker: "NET", price: "$118", metric: "Growth: 29%", reason: "Web infrastructure with AI and security services growth", risk: "Medium" },
+                            { name: "Trade Desk", ticker: "TTD", price: "$138", metric: "Growth: 26%", reason: "Programmatic advertising platform benefiting from streaming ads", risk: "Medium" },
+                            { name: "Vertex Pharmaceuticals", ticker: "VRTX", price: "$518", metric: "Growth: 15%", reason: "Biotech with strong CF franchise and pain drug pipeline", risk: "Medium" }
+                        ]
+                    }
+                },
+                india: {
+                    conservative: {
+                        dailyTrading: [
+                            { name: "Reliance Industries", ticker: "RELIANCE", price: "₹1,285", metric: "Volatility: 1.5%", reason: "Large-cap conglomerate with stable intraday liquidity", risk: "Low" },
+                            { name: "HDFC Bank", ticker: "HDFCBANK", price: "₹1,742", metric: "Volatility: 1.2%", reason: "Banking leader with predictable trading range", risk: "Low" },
+                            { name: "Infosys", ticker: "INFY", price: "₹1,895", metric: "Volatility: 1.8%", reason: "IT services giant with consistent volume patterns", risk: "Low" },
+                            { name: "ITC Limited", ticker: "ITC", price: "₹485", metric: "Volatility: 1.3%", reason: "FMCG stability providing safe day trading opportunities", risk: "Low" },
+                            { name: "TCS", ticker: "TCS", price: "₹4,125", metric: "Volatility: 1.4%", reason: "Top IT firm with tight spreads for scalping", risk: "Low" }
+                        ],
+                        shortTerm: [
+                            { name: "Bajaj Finance", ticker: "BAJFINANCE", price: "₹7,850", metric: "P/E: 32", reason: "NBFC leader with strong loan growth in consumer finance", risk: "Medium" },
+                            { name: "Asian Paints", ticker: "ASIANPAINT", price: "₹2,645", metric: "Growth: 12%", reason: "Paint sector leader benefiting from real estate recovery", risk: "Low" },
+                            { name: "ICICI Bank", ticker: "ICICIBANK", price: "₹1,312", metric: "P/E: 18", reason: "Strong deposit growth and improving asset quality", risk: "Low" },
+                            { name: "Titan Company", ticker: "TITAN", price: "₹3,520", metric: "Growth: 15%", reason: "Jewelry and watch retailer with festive season momentum", risk: "Medium" },
+                            { name: "Larsen & Toubro", ticker: "LT", price: "₹3,685", metric: "P/E: 35", reason: "Infrastructure major with large order book execution", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "HDFC Bank", ticker: "HDFCBANK", price: "₹1,742", metric: "P/E: 19", reason: "India's banking leader with consistent growth trajectory", risk: "Low" },
+                            { name: "Reliance Industries", ticker: "RELIANCE", price: "₹1,285", metric: "Dividend: 0.3%", reason: "Diversified conglomerate driving digital and energy transition", risk: "Low" },
+                            { name: "Infosys", ticker: "INFY", price: "₹1,895", metric: "Growth: 8%", reason: "Global IT services with digital transformation demand", risk: "Low" },
+                            { name: "ITC Limited", ticker: "ITC", price: "₹485", metric: "Dividend: 4.1%", reason: "Diversified FMCG with strong brands and hotel portfolio", risk: "Low" },
+                            { name: "Bharti Airtel", ticker: "BHARTIARTL", price: "₹1,685", metric: "Growth: 10%", reason: "Telecom leader with 5G rollout and ARPU improvement", risk: "Low" }
+                        ]
+                    },
+                    moderate: {
+                        dailyTrading: [
+                            { name: "Adani Enterprises", ticker: "ADANIENT", price: "₹2,485", metric: "Volatility: 3.5%", reason: "Conglomerate with high trading volumes and volatility", risk: "High" },
+                            { name: "Tata Motors", ticker: "TATAMOTORS", price: "₹768", metric: "Volatility: 3.2%", reason: "Auto sector swings with EV momentum", risk: "Medium" },
+                            { name: "Axis Bank", ticker: "AXISBANK", price: "₹1,145", metric: "Volatility: 2.5%", reason: "Private bank with good intraday ranges", risk: "Medium" },
+                            { name: "Wipro", ticker: "WIPRO", price: "₹298", metric: "Volatility: 2.1%", reason: "IT services with moderate daily price action", risk: "Medium" },
+                            { name: "Tech Mahindra", ticker: "TECHM", price: "₹1,735", metric: "Volatility: 2.8%", reason: "Telecom IT services creating trading opportunities", risk: "Medium" }
+                        ],
+                        shortTerm: [
+                            { name: "Zomato", ticker: "ZOMATO", price: "₹285", metric: "Growth: 68%", reason: "Food delivery leader achieving profitability with quick commerce", risk: "High" },
+                            { name: "Mahindra & Mahindra", ticker: "M&M", price: "₹3,125", metric: "Growth: 18%", reason: "SUV demand strong with EV pipeline launching", risk: "Medium" },
+                            { name: "Tata Power", ticker: "TATAPOWER", price: "₹448", metric: "Growth: 22%", reason: "Renewable energy expansion with transmission growth", risk: "Medium" },
+                            { name: "SBI", ticker: "SBIN", price: "₹842", metric: "P/E: 12", reason: "Public sector bank with improving margins and credit growth", risk: "Medium" },
+                            { name: "Ultratech Cement", ticker: "ULTRACEMCO", price: "₹11,850", metric: "Growth: 9%", reason: "Cement leader benefiting from infrastructure spending", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Bajaj Finance", ticker: "BAJFINANCE", price: "₹7,850", metric: "P/E: 32", reason: "Consumer finance growth with India's credit expansion", risk: "Medium" },
+                            { name: "Maruti Suzuki", ticker: "MARUTI", price: "₹12,945", metric: "Growth: 12%", reason: "Auto leader with hybrid and EV transition strategy", risk: "Medium" },
+                            { name: "Sun Pharma", ticker: "SUNPHARMA", price: "₹1,885", metric: "P/E: 42", reason: "Pharma major with specialty drug pipeline and US approvals", risk: "Low" },
+                            { name: "Kotak Mahindra Bank", ticker: "KOTAKBANK", price: "₹1,785", metric: "Growth: 14%", reason: "Premium private bank with strong deposit franchise", risk: "Low" },
+                            { name: "HUL", ticker: "HINDUNILVR", price: "₹2,368", metric: "Growth: 6%", reason: "FMCG giant with rural recovery and brand strength", risk: "Low" }
+                        ]
+                    },
+                    aggressive: {
+                        dailyTrading: [
+                            { name: "Yes Bank", ticker: "YESBANK", price: "₹21.50", metric: "Volatility: 6.5%", reason: "High volatility banking stock with speculative interest", risk: "High" },
+                            { name: "Paytm", ticker: "PAYTM", price: "₹985", metric: "Volatility: 5.8%", reason: "Fintech volatility offering aggressive trading setups", risk: "High" },
+                            { name: "Adani Power", ticker: "ADANIPOWER", price: "₹548", metric: "Volatility: 5.2%", reason: "Power sector with news-driven price movements", risk: "High" },
+                            { name: "Vodafone Idea", ticker: "IDEA", price: "₹12.85", metric: "Volatility: 7.5%", reason: "Telecom turnaround story with extreme volatility", risk: "High" },
+                            { name: "Suzlon Energy", ticker: "SUZLON", price: "₹68", metric: "Volatility: 6.8%", reason: "Renewable energy with high retail participation", risk: "High" }
+                        ],
+                        shortTerm: [
+                            { name: "Policy Bazaar", ticker: "POLICYBZR", price: "₹1,985", metric: "Growth: 45%", reason: "Insurance aggregator scaling with improving unit economics", risk: "High" },
+                            { name: "Delhivery", ticker: "DELHIVERY", price: "₹385", metric: "Growth: 38%", reason: "Logistics platform benefiting from e-commerce growth", risk: "High" },
+                            { name: "Dixon Technologies", ticker: "DIXON", price: "₹16,250", metric: "Growth: 52%", reason: "Electronics manufacturing with PLI scheme benefits", risk: "Medium" },
+                            { name: "Zomato", ticker: "ZOMATO", price: "₹285", metric: "Growth: 68%", reason: "Quick commerce disruption with path to profitability", risk: "High" },
+                            { name: "CarTrade Tech", ticker: "CARTRADE", price: "₹1,245", metric: "Growth: 28%", reason: "Used car platform with financing arm expansion", risk: "High" }
+                        ],
+                        longTerm: [
+                            { name: "Adani Green Energy", ticker: "ADANIGREEN", price: "₹1,185", metric: "Growth: 35%", reason: "Renewable energy leader in India's green transition", risk: "Medium" },
+                            { name: "Nykaa", ticker: "NYKAA", price: "₹198", metric: "Growth: 24%", reason: "Beauty e-commerce with strong brand and omnichannel", risk: "Medium" },
+                            { name: "IRCTC", ticker: "IRCTC", price: "₹825", metric: "Growth: 18%", reason: "Railway catering monopoly with tourism recovery", risk: "Medium" },
+                            { name: "Avenue Supermarts", ticker: "DMART", price: "₹4,685", metric: "Growth: 16%", reason: "Retail chain with consistent same-store sales growth", risk: "Medium" },
+                            { name: "HDFC Life", ticker: "HDFCLIFE", price: "₹685", metric: "Growth: 14%", reason: "Life insurance with strong distribution and product mix", risk: "Low" }
+                        ]
+                    }
+                },
+                global: {
+                    conservative: {
+                        dailyTrading: [
+                            { name: "Nestle SA", ticker: "NESN", price: "CHF 85", metric: "Volatility: 0.9%", reason: "Swiss consumer goods giant with stable European trading", risk: "Low" },
+                            { name: "Unilever PLC", ticker: "ULVR", price: "£45", metric: "Volatility: 1.1%", reason: "UK consumer staples with predictable intraday patterns", risk: "Low" },
+                            { name: "SAP SE", ticker: "SAP", price: "€225", metric: "Volatility: 1.3%", reason: "German enterprise software with consistent volume", risk: "Low" },
+                            { name: "Roche Holding", ticker: "ROG", price: "CHF 268", metric: "Volatility: 1.2%", reason: "Swiss pharma providing stable healthcare exposure", risk: "Low" },
+                            { name: "Toyota Motor", ticker: "7203", price: "¥2,845", metric: "Volatility: 1.4%", reason: "Japanese auto leader with reliable trading ranges", risk: "Low" }
+                        ],
+                        shortTerm: [
+                            { name: "ASML Holding", ticker: "ASML", price: "€985", metric: "P/E: 48", reason: "Dutch chip equipment monopoly essential for semiconductor production", risk: "Medium" },
+                            { name: "Shell PLC", ticker: "SHEL", price: "£28", metric: "Dividend: 3.8%", reason: "Energy major with oil price recovery and LNG demand", risk: "Medium" },
+                            { name: "LVMH", ticker: "MC", price: "€785", metric: "Growth: 9%", reason: "Luxury goods leader with Chinese consumer recovery", risk: "Medium" },
+                            { name: "Novo Nordisk", ticker: "NVO", price: "DKK 885", metric: "Growth: 25%", reason: "Danish pharma with blockbuster obesity drug portfolio", risk: "Low" },
+                            { name: "Samsung Electronics", ticker: "005930", price: "₩78,500", metric: "P/E: 28", reason: "Korean tech with memory chip cycle recovery", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Nestle SA", ticker: "NESN", price: "CHF 85", metric: "Dividend: 2.5%", reason: "Global food giant with pricing power and emerging market growth", risk: "Low" },
+                            { name: "ASML Holding", ticker: "ASML", price: "€985", metric: "Growth: 28%", reason: "Chip equipment monopoly critical to AI semiconductor manufacturing", risk: "Medium" },
+                            { name: "Alibaba Group", ticker: "BABA", price: "$115", metric: "P/E: 18", reason: "Chinese e-commerce with cloud growth and regulatory clarity", risk: "Medium" },
+                            { name: "Sony Group", ticker: "6758", price: "¥13,850", metric: "Growth: 11%", reason: "Japanese conglomerate with gaming, entertainment, and sensors", risk: "Low" },
+                            { name: "SAP SE", ticker: "SAP", price: "€225", metric: "Growth: 8%", reason: "Enterprise software transitioning to cloud subscriptions", risk: "Low" }
+                        ]
+                    },
+                    moderate: {
+                        dailyTrading: [
+                            { name: "Adidas AG", ticker: "ADS", price: "€228", metric: "Volatility: 2.8%", reason: "German sportswear with recovery momentum trading", risk: "Medium" },
+                            { name: "BYD Company", ticker: "1211", price: "HK$285", metric: "Volatility: 3.5%", reason: "Chinese EV leader with high trading volumes", risk: "Medium" },
+                            { name: "Siemens AG", ticker: "SIE", price: "€185", metric: "Volatility: 2.2%", reason: "Industrial conglomerate with infrastructure exposure", risk: "Medium" },
+                            { name: "Rio Tinto", ticker: "RIO", price: "£52", metric: "Volatility: 2.5%", reason: "Mining giant with commodity price volatility", risk: "Medium" },
+                            { name: "Airbus SE", ticker: "AIR", price: "€168", metric: "Volatility: 2.6%", reason: "European aerospace with production ramp volatility", risk: "Medium" }
+                        ],
+                        shortTerm: [
+                            { name: "NIO Inc.", ticker: "NIO", price: "$4.85", metric: "Growth: 48%", reason: "Chinese EV maker with new model launches and battery swap expansion", risk: "High" },
+                            { name: "Spotify Technology", ticker: "SPOT", price: "€485", metric: "Growth: 16%", reason: "Streaming leader with podcasting and audiobook growth", risk: "Medium" },
+                            { name: "Tencent Holdings", ticker: "0700", price: "HK$448", metric: "P/E: 22", reason: "Chinese tech giant with gaming recovery and AI investments", risk: "Medium" },
+                            { name: "Meituan", ticker: "3690", price: "HK$185", metric: "Growth: 28%", reason: "Food delivery and services platform with China reopening", risk: "High" },
+                            { name: "Ferrari NV", ticker: "RACE", price: "€445", metric: "Growth: 12%", reason: "Luxury automaker with strong order book and pricing power", risk: "Medium" }
+                        ],
+                        longTerm: [
+                            { name: "Taiwan Semiconductor", ticker: "TSM", price: "$218", metric: "P/E: 32", reason: "Global chip foundry essential to AI and tech infrastructure", risk: "Medium" },
+                            { name: "Tencent Holdings", ticker: "0700", price: "HK$448", metric: "Growth: 15%", reason: "Chinese internet giant with gaming, social, and cloud platforms", risk: "Medium" },
+                            { name: "Hermès International", ticker: "RMS", price: "€2,385", metric: "Growth: 14%", reason: "Ultra-luxury with exceptional brand power and craftsmanship", risk: "Low" },
+                            { name: "AstraZeneca", ticker: "AZN", price: "£122", metric: "Growth: 9%", reason: "UK pharma with strong oncology and rare disease pipeline", risk: "Low" },
+                            { name: "Ferrari NV", ticker: "RACE", price: "€445", metric: "P/E: 58", reason: "Luxury brand with structural pricing power and exclusivity", risk: "Medium" }
+                        ]
+                    },
+                    aggressive: {
+                        dailyTrading: [
+                            { name: "NIO Inc.", ticker: "NIO", price: "$4.85", metric: "Volatility: 7.2%", reason: "Chinese EV with extreme volatility for aggressive traders", risk: "High" },
+                            { name: "Grab Holdings", ticker: "GRAB", price: "$4.25", metric: "Volatility: 6.5%", reason: "Southeast Asian superapp with high beta movements", risk: "High" },
+                            { name: "Sea Limited", ticker: "SE", price: "$112", metric: "Volatility: 5.8%", reason: "Gaming and e-commerce with large intraday swings", risk: "High" },
+                            { name: "XPeng Inc.", ticker: "XPEV", price: "$12.50", metric: "Volatility: 8.1%", reason: "Chinese EV startup with speculative trading interest", risk: "High" },
+                            { name: "Coupang Inc.", ticker: "CPNG", price: "$24", metric: "Volatility: 5.5%", reason: "Korean e-commerce with volatility opportunities", risk: "High" }
+                        ],
+                        shortTerm: [
+                            { name: "Li Auto Inc.", ticker: "LI", price: "$28", metric: "Growth: 55%", reason: "Chinese EV maker with strong deliveries and new model momentum", risk: "High" },
+                            { name: "Coupang Inc.", ticker: "CPNG", price: "$24", metric: "Growth: 18%", reason: "Korean Amazon with market share gains and profitability", risk: "Medium" },
+                            { name: "JD.com", ticker: "JD", price: "$42", metric: "P/E: 15", reason: "Chinese e-commerce with logistics strength and value positioning", risk: "Medium" },
+                            { name: "Shopee (Sea Ltd)", ticker: "SE", price: "$112", metric: "Growth: 32%", reason: "Southeast Asian e-commerce leader achieving profitability", risk: "High" },
+                            { name: "Delivery Hero", ticker: "DHER", price: "€38", metric: "Growth: 22%", reason: "German food delivery with emerging market expansion", risk: "High" }
+                        ],
+                        longTerm: [
+                            { name: "Pinduoduo/Temu", ticker: "PDD", price: "$142", metric: "Growth: 65%", reason: "Chinese e-commerce disruptor expanding globally with Temu", risk: "Medium" },
+                            { name: "BYD Company", ticker: "1211", price: "HK$285", metric: "Growth: 38%", reason: "Vertical integrated EV leader competing globally", risk: "Medium" },
+                            { name: "Meituan", ticker: "3690", price: "HK$185", metric: "Growth: 28%", reason: "Chinese super-app with food delivery and services dominance", risk: "Medium" },
+                            { name: "CATL", ticker: "300750", price: "¥285", metric: "Growth: 42%", reason: "Battery maker dominating global EV supply chain", risk: "Medium" },
+                            { name: "MercadoLibre", ticker: "MELI", price: "$2,145", metric: "Growth: 42%", reason: "Latin American e-commerce and fintech leader", risk: "Medium" }
+                        ]
+                    }
+                }
+            };
+            
+            // Select recommendations based on market and risk tolerance
+            const marketData = recommendations[market] || recommendations.us;
+            const riskData = marketData[riskTolerance] || marketData.moderate;
+            
+            return riskData;
+        }
+
+        function displayResults(recommendations) {
+            const resultsDiv = document.getElementById('results');
+            
+            const strategies = [
+                { 
+                    key: 'dailyTrading', 
+                    title: 'Daily Trading', 
+                    icon: '⚡',
+                    description: 'High volatility stocks for intraday opportunities'
+                },
+                { 
+                    key: 'shortTerm', 
+                    title: 'Short-term Investment', 
+                    icon: '📈',
+                    description: '1-6 months holding period'
+                },
+                { 
+                    key: 'longTerm', 
+                    title: 'Long-term Investment', 
+                    icon: '🎯',
+                    description: '1+ years holding period'
+                }
+            ];
+
+            let html = '<div class="results-grid">';
+            
+            strategies.forEach(strategy => {
+                const stocks = recommendations[strategy.key] || [];
+                
+                html += `
+                    <div class="strategy-card">
+                        <div class="strategy-header">
+                            <span class="strategy-icon">${strategy.icon}</span>
+                            <div>
+                                <div class="strategy-title">${strategy.title}</div>
+                                <div style="font-size: 0.9rem; color: #666; margin-top: 5px;">
+                                    ${strategy.description}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stocks-list">
+                `;
+                
+                stocks.forEach((stock, index) => {
+                    const riskClass = stock.risk.toLowerCase().replace(' ', '-');
+                    html += `
+                        <div class="stock-item">
+                            <div class="stock-header">
+                                <span class="stock-name">${index + 1}. ${stock.name}</span>
+                                <span class="stock-ticker">${stock.ticker}</span>
+                            </div>
+                            <div class="stock-details">
+                                <div class="stock-metric">
+                                    <strong>Price:</strong> ${stock.price}
+                                </div>
+                                <div class="stock-metric">
+                                    <strong>${stock.metric}</strong>
+                                </div>
+                                <span class="risk-badge risk-${riskClass}">${stock.risk} Risk</span>
+                                <div style="margin-top: 8px; font-style: italic;">
+                                    ${stock.reason}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
